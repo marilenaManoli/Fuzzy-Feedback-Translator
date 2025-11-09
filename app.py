@@ -7,6 +7,7 @@ import streamlit as st
 from lexicon import (
     LEXICON,
     TRANSPORT_DOMAIN,
+    TRANSPORT_PUNCTUALITY_DOMAIN,
     LIGHTING_DOMAIN,
     WASTE_DOMAIN,
 )
@@ -35,19 +36,25 @@ def map_term_to_variable(category: str, term: str):
     term = term.lower()
 
     if category == "transport":
-        # We only model occupancy for now
-        if term in ("crowded", "full"):
+
+        if term in ("crowded", "full", "packed", "overcrowded"):
             return "occupancy", "high"
+        if term in ("late", "delayed"):
+            return "punctuality", "late"
+        if term in ("on time", "on-time", "punctual"):
+            return "punctuality", "on_time"
 
     elif category == "lighting":
         if term in ("dim", "dark"):
             return "brightness", "dim"
-        if term == "bright":
+        if term in ("bright", "too bright"):
             return "brightness", "bright"
 
     elif category == "waste":
-        if term in ("irregular", "regular"):
-            return "schedule_compliance", term
+        if term in ("irregular", "unreliable"):
+            return "schedule_compliance", "irregular"
+        if term in ("regular", "consistent"):
+            return "schedule_compliance", "regular"
 
     return None, None
 
@@ -77,9 +84,15 @@ def map_quantifier_to_percent(quant: str):
     return quant_key, quantifier_to_percent(q_def)
 
 
-def get_domain_for_category(category: str):
+def get_domain(category: str, variable: str):
+    """
+    Choose domain based on category AND variable.
+    This lets us have different numeric scales for transport occupancy vs punctuality.
+    """
     if category == "transport":
-        return TRANSPORT_DOMAIN
+        if variable == "punctuality":
+            return TRANSPORT_PUNCTUALITY_DOMAIN  # minutes of delay
+        return TRANSPORT_DOMAIN                 # occupancy (%)
     if category == "lighting":
         return LIGHTING_DOMAIN
     if category == "waste":
@@ -95,16 +108,19 @@ def translate_feedback(category: str, text: str):
     - computes representative numeric values,
     - and returns a structured payload.
     """
-    detected_term, detected_quant = detect_terms(text, category)
+    detected_term, detected_quant, all_terms = detect_terms(text, category)
     var_name, lex_term_key = map_term_to_variable(category, detected_term)
 
     if var_name is None:
         return {
             "ok": False,
-            "error": f"Unsupported or missing fuzzy term in text for category '{category}'.",
+            "error": (
+                f"Unsupported or missing fuzzy term in text for category '{category}'. "
+                "Try using words like 'crowded', 'dim', 'regular', 'late', etc."
+            ),
         }
 
-    domain = get_domain_for_category(category)
+    domain = get_domain(category, var_name) 
     term_def = LEXICON[category][var_name][lex_term_key]
     threshold_value = representative_value(term_def, domain)
     quant_key, freq_percent = map_quantifier_to_percent(detected_quant)
@@ -128,6 +144,7 @@ def translate_feedback(category: str, text: str):
         "structured_statement": structured_statement,
         "domain": domain,
         "term_def": term_def,
+        "all_detected_terms": all_terms,  
     }
     return payload
 
@@ -143,24 +160,92 @@ def log_translation(row: dict, file_path: str = "data/logs.csv"):
         writer.writerow(row)
 
 
+def elicit_feedback() -> str:
+    """Phase 1: Elicitation – get raw natural-language feedback from the user."""
+    text = st.text_area("Describe the issue", height=120)
+    st.caption(  
+        "Tip: Use words like 'crowded', 'dim', 'bright', 'regular', 'irregular', "
+        "or 'late', and quantifiers like 'sometimes', 'usually', 'most of the time'."
+    )
+    return text
+
+
+def linguistic_modeling(category: str, text: str):
+    """Phase 2: Linguistic modeling – detect fuzzy terms & quantifiers."""
+    return detect_terms(text, category)
+
+
+def fuzzy_granulation(category: str, term: str):
+    """Phase 3: Granulation – map word to a fuzzy set in the lexicon."""
+    return map_term_to_variable(category, term)
+
+
 # -------------------------
 # Streamlit UI
 # -------------------------
 
 st.title("Fuzzy Feedback Translator for Urban Services")
 st.write(
-    "Translate vague citizen feedback into structured, "
-    "measurable requirements using Computing with Words + fuzzy logic."
+    "This tool helps city officials translate vague citizen feedback about transport, "
+    "lighting, and waste services into measurable requirements."
 )
 
 category = st.selectbox("Service category", ["transport", "lighting", "waste"])
-text = st.text_area("Describe the issue", height=120)
-location = st.text_input("Location (optional)")
-time_info = st.text_input("Time / period (optional)")
+
+input_mode = st.radio(
+    "How do you want to report the issue?",
+    ["Free text", "Guided form"],
+)
+
+if input_mode == "Free text":
+    text = elicit_feedback()
+
+else:
+    # -------------------------
+    # GUIDED FORM MODE
+    # -------------------------
+    subject = st.text_input(
+        "What is the service/location?",
+        value="The bus at stop B" if category == "transport" else "",
+    )
+
+    # Category-specific fuzzy descriptor options
+    if category == "transport":
+        fuzz_word = st.selectbox(
+            "How would you describe the situation?",
+            ["crowded", "full", "packed", "overcrowded", "late", "delayed", "on time"],
+        )
+    elif category == "lighting":
+        fuzz_word = st.selectbox(
+            "How would you describe the lighting?",
+            ["dim", "dark", "bright", "too bright"],
+        )
+    else:  # waste
+        fuzz_word = st.selectbox(
+            "How would you describe the waste collection?",
+            ["regular", "consistent", "irregular", "unreliable"],
+        )
+
+    quant_word = st.selectbox(
+        "How often does this happen?",
+        ["(no quantifier)", "sometimes", "usually", "most", "often"],
+    )
+
+    # Build a simple sentence that matches our lexicon/NLP
+    if quant_word == "(no quantifier)":
+        text = f"{subject} is {fuzz_word}."
+    else:
+        text = f"{subject} is {quant_word} {fuzz_word}."
+
+    st.caption(f"Interpreted sentence: _\"{text}\"_")
+
+# Common fields in both modes
+# location = st.text_input("Location (optional)")
+# time_info = st.text_input("Time / period (optional)")
 
 if st.button("Translate"):
     if not text.strip():
-        st.warning("Please type a short description of the issue first.")
+        st.warning("Please provide a description of the issue first.")
     else:
         result = translate_feedback(category, text)
 
@@ -197,8 +282,8 @@ if st.button("Translate"):
             json_payload = {
                 "category": result["category"],
                 "raw_text": result["raw_text"],
-                "location": location or None,
-                "time_info": time_info or None,
+                #"location": location or None,
+                #"time_info": time_info or None,
                 "variable": result["variable"],
                 "lexicon_term": result["lexicon_term"],
                 "detected_term": result["detected_term"],
@@ -213,10 +298,26 @@ if st.button("Translate"):
 
             # Fuzzy membership plot
             fig = plot_membership(
-                result["lexicon_term"], result["term_def"], result["domain"]
+                result["lexicon_term"],
+                result["term_def"],
+                result["domain"],
+                threshold=result["threshold_value"],
             )
             st.pyplot(fig)
 
-            # Log to CSV for your case study
+            # Log to CSV for  case study
             log_translation(json_payload)
             st.success("Translation logged for your case study (data/logs.csv).")
+
+            # Linguistic summary
+            st.subheader("Linguistic Summary")
+            st.write(
+                f"Based on your description, we interpret **{result['detected_term']}** "
+                f"as the fuzzy term **{result['lexicon_term']}** for the variable "
+                f"**{result['variable'].replace('_', ' ')}**."
+            )
+            st.write(
+                f"This means we aim for **{result['variable'].replace('_', ' ')} "
+                f"≥ {result['threshold_value']:.0f}** "
+                f"in about **{result['frequency_percent']:.0f}%** of relevant cases."
+            )
