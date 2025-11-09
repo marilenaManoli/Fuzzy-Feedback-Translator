@@ -3,43 +3,79 @@ import matplotlib.pyplot as plt
 
 
 def triangular(x, a, b, c):
-    return np.maximum(np.minimum((x-a)/(b-a), (c-x)/(c-b)), 0)
+    return np.maximum(np.minimum((x - a) / (b - a), (c - x) / (c - b)), 0)
+
 
 def left_shoulder(x, a, b, c):
-    # high membership from a to b, then decreases to c
-    return np.where(x <= a, 1,
-           np.where(x >= c, 0,
-           np.maximum((c - x) / (c - b), 0)))
+    return np.where(
+        x <= a, 1,
+        np.where(
+            x >= c, 0,
+            np.maximum((c - x) / (c - b), 0)
+        )
+    )
+
 
 def right_shoulder(x, a, b, c):
-    return np.where(x <= a, 0,
-           np.where(x >= c, 1,
-           np.maximum((x - a) / (b - a), 0)))
+    return np.where(
+        x <= a, 0,
+        np.where(
+            x >= c, 1,
+            np.maximum((x - a) / (b - a), 0)
+        )
+    )
+
 
 def representative_value(term_def, domain):
-    # simple: take middle of the core region
+    """
+    Given a fuzzy linguistic term definition and its domain,
+    return a single representative numeric value.
+
+    For triangular sets we take the peak (b),
+    for shoulder sets we use the midpoint of (b, c) as a simple heuristic.
+    """
     t = term_def["type"]
     a, b, c = term_def["params"]
     if t == "triangular":
         return b
     elif t in ("left_shoulder", "right_shoulder"):
         return (b + c) / 2  # heuristic
+    else:
+        # CHANGED: add a simple fallback so we don't crash on unknown types
+        return (domain[0] + domain[1]) / 2
+
 
 def quantifier_to_percent(q_def):
     low, high = q_def["range"]
     return (low + high) / 2
 
-def plot_membership(term_name, term_def, domain):
+
+# CHANGED: added `threshold=None` parameter to match how app.py calls this
+def plot_membership(term_name, term_def, domain, threshold=None):
+    """
+    Plot the membership function of a fuzzy term over its domain.
+    Optionally draw a vertical line at the given threshold value.
+    """
     xs = np.linspace(domain[0], domain[1], 200)
-    if term_def["type"] == "triangular":
+
+    t = term_def["type"]
+    if t == "triangular":
         ys = triangular(xs, *term_def["params"])
-    elif term_def["type"] == "left_shoulder":
+    elif t == "left_shoulder":
         ys = left_shoulder(xs, *term_def["params"])
-    else:
+    elif t == "right_shoulder":
         ys = right_shoulder(xs, *term_def["params"])
+    else:
+        # CHANGED: fallback to zero membership for unknown types
+        ys = np.zeros_like(xs)
 
     fig, ax = plt.subplots()
     ax.plot(xs, ys)
+
+    # CHANGED: use the new `threshold` parameter safely
+    if threshold is not None:
+        ax.axvline(threshold, linestyle="--")
+
     ax.set_xlabel("Domain")
     ax.set_ylabel("Membership")
     ax.set_title(f"Fuzzy set: {term_name}")
