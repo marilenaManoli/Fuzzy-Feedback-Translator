@@ -1,6 +1,7 @@
 import os
 import csv
 from datetime import datetime
+from core_mapping import map_term_to_variable
 
 import streamlit as st
 
@@ -10,12 +11,15 @@ from lexicon import (
     TRANSPORT_PUNCTUALITY_DOMAIN,
     LIGHTING_DOMAIN,
     WASTE_DOMAIN,
+    VARIABLE_META,
 )
 from fuzzy_core import (
     representative_value,
     quantifier_to_percent,
     plot_membership,
+    map_term_to_variable, 
 )
+
 from nlp import detect_terms
 
 
@@ -36,7 +40,6 @@ def map_term_to_variable(category: str, term: str):
     term = term.lower()
 
     if category == "transport":
-
         if term in ("crowded", "full", "packed", "overcrowded"):
             return "occupancy", "high"
         if term in ("late", "delayed"):
@@ -118,15 +121,22 @@ def translate_feedback(category: str, text: str):
                 f"Unsupported or missing fuzzy term in text for category '{category}'. "
                 "Try using words like 'crowded', 'dim', 'regular', 'late', etc."
             ),
+            "raw_text": text,
+            "category": category,
         }
 
-    domain = get_domain(category, var_name) 
+    domain = get_domain(category, var_name)
     term_def = LEXICON[category][var_name][lex_term_key]
     threshold_value = representative_value(term_def, domain)
     quant_key, freq_percent = map_quantifier_to_percent(detected_quant)
 
+    # Use VARIABLE_META to add label + unit for clarity
+    meta = VARIABLE_META.get((category, var_name), {"label": var_name, "unit": ""})
+    label = meta["label"]
+    unit = meta["unit"]
+
     structured_statement = (
-        f"{var_name.replace('_', ' ').capitalize()} ≥ {threshold_value:.0f} "
+        f"{label} ≥ {threshold_value:.0f}{unit if unit else ''} "
         f"for ~{freq_percent:.0f}% of relevant cases."
     )
 
@@ -144,7 +154,7 @@ def translate_feedback(category: str, text: str):
         "structured_statement": structured_statement,
         "domain": domain,
         "term_def": term_def,
-        "all_detected_terms": all_terms,  
+        "all_detected_terms": all_terms,
     }
     return payload
 
@@ -163,7 +173,7 @@ def log_translation(row: dict, file_path: str = "data/logs.csv"):
 def elicit_feedback() -> str:
     """Phase 1: Elicitation – get raw natural-language feedback from the user."""
     text = st.text_area("Describe the issue", height=120)
-    st.caption(  
+    st.caption(
         "Tip: Use words like 'crowded', 'dim', 'bright', 'regular', 'irregular', "
         "or 'late', and quantifiers like 'sometimes', 'usually', 'most of the time'."
     )
@@ -196,6 +206,7 @@ input_mode = st.radio(
     "How do you want to report the issue?",
     ["Free text", "Guided form"],
 )
+
 
 if input_mode == "Free text":
     text = elicit_feedback()
@@ -239,9 +250,11 @@ else:
 
     st.caption(f"Interpreted sentence: _\"{text}\"_")
 
-# Common fields in both modes
-# location = st.text_input("Location (optional)")
-# time_info = st.text_input("Time / period (optional)")
+
+# Common fields in both modes (for evaluation / context)
+#location = st.text_input("Location (optional)")
+time_info = st.text_input("Time / period (optional)")
+
 
 if st.button("Translate"):
     if not text.strip():
@@ -266,6 +279,12 @@ if st.button("Translate"):
                 f"- Variable: `{result['variable']}` "
                 f"(term: `{result['lexicon_term']}` from word: `{result['detected_term']}`)"
             )
+
+            # Show friendly meaning using VARIABLE_META, now `result` exists
+            meta = VARIABLE_META.get((result["category"], result["variable"]), {})
+            if meta.get("description"):
+                st.write(f"- Meaning: {meta['description']} ({meta.get('unit', '')})")
+
             if result["detected_quantifier"]:
                 st.write(
                     f"- Quantifier: `{result['detected_quantifier']}` "
@@ -280,10 +299,9 @@ if st.button("Translate"):
             # JSON export
             st.markdown("**JSON export**")
             json_payload = {
+                "id": datetime.now().strftime("%Y%m%d%H%M%S%f"),   # unique row id
+                "input_mode": "guided" if input_mode == "Guided form" else "free",
                 "category": result["category"],
-                "raw_text": result["raw_text"],
-                #"location": location or None,
-                #"time_info": time_info or None,
                 "variable": result["variable"],
                 "lexicon_term": result["lexicon_term"],
                 "detected_term": result["detected_term"],
@@ -292,9 +310,13 @@ if st.button("Translate"):
                 "threshold_value": result["threshold_value"],
                 "frequency_percent": result["frequency_percent"],
                 "structured_statement": result["structured_statement"],
+                "raw_text": result["raw_text"],
+                #"location": location or None,     
+                "time_info": time_info or None,    
                 "timestamp": datetime.now().isoformat(),
             }
-            st.json(json_payload)
+            st.json(json_payload) 
+        
 
             # Fuzzy membership plot
             fig = plot_membership(
@@ -305,7 +327,7 @@ if st.button("Translate"):
             )
             st.pyplot(fig)
 
-            # Log to CSV for  case study
+            # Log to CSV for case study
             log_translation(json_payload)
             st.success("Translation logged for your case study (data/logs.csv).")
 

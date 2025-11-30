@@ -1,4 +1,15 @@
+import re
+
 # Simple rule-based lexicon for fuzzy terms in each category
+
+def normalize_text(text: str) -> str:
+    """
+    Lowercase and normalize whitespace to make matching more robust.
+    """
+    text = text.lower()
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
 
 FUZZY_TERMS = {
     "transport": [
@@ -36,15 +47,28 @@ def detect_terms(text: str, category: str):
         quantifier: str | None
         all_terms: list[str]  (all fuzzy words found in the text)
     """
-    text_lower = text.lower()
+    text_norm = normalize_text(text)
 
-    # Find all fuzzy terms relevant to this category
-    terms = [t for t in FUZZY_TERMS.get(category, []) if t in text_lower]
+    # multi-word terms first (e.g., "on time", "too bright")
+    terms_config = FUZZY_TERMS.get(category, [])
+    multi = [t for t in terms_config if " " in t]
+    single = [t for t in terms_config if " " not in t]
 
-    # Find first matching quantifier
-    quant = next((q for q in FUZZY_QUANTIFIERS if q in text_lower), None)
+    terms = []
 
-    # For now, just return the first detected term as the "main" one
+    # check multi-word terms as phrases
+    for t in multi:
+        if t in text_norm:
+            terms.append(t)
+
+    # then check single words using simple word-boundary regex
+    for t in single:
+        pattern = r"\b" + re.escape(t) + r"\b"
+        if re.search(pattern, text_norm):
+            terms.append(t)
+
+    # quantifier as before, but on normalized text
+    quant = next((q for q in FUZZY_QUANTIFIERS if q in text_norm), None)
+
     main_term = terms[0] if terms else None
-
     return main_term, quant, terms

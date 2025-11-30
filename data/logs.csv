@@ -1,2 +1,24 @@
 transport,very crowded at rush hour,Belpstrasse 23,5pm,occupancy,high,crowded,,,90,50.0,Occupancy ≥ 90 for ~50% of relevant cases.,2025-11-03T17:37:46.616564
 lighting,dim lights working in the main street near Belpstrasse,"Belpstrasse 23, 3007",8pm,brightness,dim,dim,,,40.0,50.0,Brightness ≥ 40 for ~50% of relevant cases.,2025-11-03T17:38:56.586537
+transport,Bus 10 is usually crowded in the morning.,occupancy,high,crowded,usually,usually,90,80.0,Occupancy ≥ 90 for ~80% of relevant cases.,2025-11-09T18:36:09.154816
+transport,The tram is crowded in the evening.,occupancy,high,crowded,,,90,50.0,Occupancy ≥ 90 for ~50% of relevant cases.,2025-11-09T18:36:39.914932
+transport,Bus 21 at Central Station is sometimes delayed.,punctuality,late,delayed,sometimes,sometimes,20.0,40.0,Punctuality ≥ 20 for ~40% of relevant cases.,2025-11-09T18:37:25.634699
+lighting,The street near the park is very dark at night.,brightness,dim,dark,,,40.0,50.0,Brightness ≥ 40 for ~50% of relevant cases.,2025-11-09T18:37:57.321845
+20251124131214571147,free,transport,occupancy,high,crowded,usually,usually,90,80.0,Occupancy ≥ 90% for ~80% of relevant cases.,Bus 10 is usually crowded in the morning.,10am,2025-11-24T13:12:14.571171
+20251124131316855819,free,transport,punctuality,late,late,often,usually,20.0,80.0,Delay ≥ 20min for ~80% of relevant cases.,Line 12 is often late during weekdays.,,2025-11-24T13:13:16.855841
+20251124131539231929,guided,lighting,brightness,bright,too bright,most,most,250.0,90.0,Brightness ≥ 250lux for ~90% of relevant cases.,LED Lights Main Street is most too bright.,night,2025-11-24T13:15:39.231947
+20251126113423887040,free,transport,occupancy,high,crowded,usually,usually,90,80.0,Occupancy ≥ 90% for ~80% of relevant cases.,The bus on line 10 is usually crowded,,2025-11-26T11:34:23.887068
+20251130190338170741,free,transport,punctuality,late,late,most,most,20.0,90.0,Delay ≥ 20min for ~90% of relevant cases.,Bus 7 is most of the time late,7:30pm,2025-11-30T19:03:38.170773
+20251130190417178791,free,transport,punctuality,late,late,usually,usually,20.0,80.0,Delay ≥ 20min for ~80% of relevant cases.,Tram 9 arrives very late usually,9:30 am,2025-11-30T19:04:17.178813
+20251130190433936537,free,transport,occupancy,high,full,,,90,50.0,Occupancy ≥ 90% for ~50% of relevant cases.,The Metro is rarely full during weekends,,2025-11-30T19:04:33.936566
+20251130190457400349,free,transport,occupancy,high,packed,,,90,50.0,Occupancy ≥ 90% for ~50% of relevant cases.,Trains are too packed at peak hours,5-8pm,2025-11-30T19:04:57.400382
+20251130190520227291,free,lighting,brightness,dim,dim,,,40.0,50.0,Brightness ≥ 40lux for ~50% of relevant cases.,The street is dim at night,,2025-11-30T19:05:20.227321
+20251130190531575669,free,lighting,brightness,bright,too bright,,,250.0,50.0,Brightness ≥ 250lux for ~50% of relevant cases.,Lights are too bright in the main square,,2025-11-30T19:05:31.575704
+20251130190646411468,free,lighting,brightness,bright,bright,,,250.0,50.0,Brightness ≥ 250lux for ~50% of relevant cases.,The lights in the main square are somewhat bright ,,2025-11-30T19:06:46.411493
+20251130190705185219,free,lighting,brightness,bright,bright,,,250.0,50.0,Brightness ≥ 250lux for ~50% of relevant cases.,Not having bright spots makes visibility uneven,,2025-11-30T19:07:05.185244
+20251130190731346006,free,waste,schedule_compliance,irregular,irregular,,,60.0,50.0,Schedule compliance ≥ 60% for ~50% of relevant cases.,Collection schedule is irregular lately,,2025-11-30T19:07:31.346041
+20251130192703961060,guided,transport,occupancy,high,crowded,sometimes,sometimes,90,40.0,Occupancy ≥ 90% for ~40% of relevant cases.,Bus 15  is sometimes crowded.,in the afternoon,2025-11-30T19:27:03.961107
+20251130192752342263,guided,transport,punctuality,on_time,on time,usually,usually,2,80.0,Delay ≥ 2min for ~80% of relevant cases.,Line 3 is usually on time.,,2025-11-30T19:27:52.342286
+20251130192841746261,guided,transport,occupancy,high,crowded,often,usually,90,80.0,Occupancy ≥ 90% for ~80% of relevant cases.,The tram 11 is often crowded.,,2025-11-30T19:28:41.746312
+20251130192919033999,guided,waste,schedule_compliance,irregular,unreliable,sometimes,sometimes,60.0,40.0,Schedule compliance ≥ 60% for ~40% of relevant cases.,Waste Pickup is sometimes unreliable.,Wednesdays,2025-11-30T19:29:19.034021
+20251130192955037985,free,waste,schedule_compliance,irregular,irregular,often,usually,60.0,80.0,Schedule compliance ≥ 60% for ~80% of relevant cases.,Recycling pickup is often irregular in the evenings.,,2025-11-30T19:29:55.038009

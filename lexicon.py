@@ -1,4 +1,5 @@
 # Numeric domains
+
 TRANSPORT_DOMAIN = (0, 100)            # occupancy (%)
 TRANSPORT_PUNCTUALITY_DOMAIN = (0, 30) # minutes of delay
 LIGHTING_DOMAIN = (0, 300)             # lux
@@ -20,6 +21,7 @@ LEXICON = {
             "late":    {"type": "right_shoulder","params": [5, 10, 30]},
         },
     },
+
     "lighting": {
         "brightness": {
             "dim":    {"type": "left_shoulder",  "params": [0, 30, 50]},
@@ -27,20 +29,43 @@ LEXICON = {
             "bright": {"type": "right_shoulder", "params": [150, 200, 300]},
         }
     },
+
     "waste": {
         "schedule_compliance": {
             "irregular": {"type": "left_shoulder",  "params": [0, 50, 70]},
             "regular":   {"type": "right_shoulder", "params": [80, 90, 100]},
         }
     },
+
     "quantifiers": {
         # Interpreted on FREQUENCY_DOMAIN
         "sometimes":     {"range": (30, 50)},
         "usually":       {"range": (70, 90)},
         "most":          {"range": (80, 100)},
-        
-        # optional quantifiers we might want to use later:
-        # "rarely":        {"range": (5, 20)},
-        # "almost_always": {"range": (90, 100)},
+        "rarely":        {"range": (5, 20)},
+        "almost_always": {"range": (90, 100)},
+    },
+}
+
+VARIABLE_META = {
+    ("transport", "occupancy"): {
+        "label": "Occupancy",
+        "unit": "%",
+        "description": "Approximate percentage of seats/space used."
+    },
+    ("transport", "punctuality"): {
+        "label": "Delay",
+        "unit": "min",
+        "description": "Delay in minutes compared to scheduled time."
+    },
+    ("lighting", "brightness"): {
+        "label": "Brightness",
+        "unit": "lux",
+        "description": "Approximate illumination level."
+    },
+    ("waste", "schedule_compliance"): {
+        "label": "Schedule compliance",
+        "unit": "%",
+        "description": "Share of collections happening on time."
     },
 }
